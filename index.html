@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Home Simulator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+/* ── Professional light theme — base #F0EFED (warm cream) ───────────────────
+   Surface:  #F0EFED → #E8E6E2 → #DDD9D3 → #C8C4BE
+   Accent:   #1B8DA6 (dark teal) · #0B6B80 hover
+   Text:     #1A1917 primary · #4A4845 secondary · #7A7875 muted
+   Rooms:    soft pastel colour identity per room
+────────────────────────────────────────────────────────────────────────── */
+body{font-family:'Segoe UI',sans-serif;background:#F0EFED;color:#1A1917;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#loginScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,#E8E6E2 0%,#DDD9D3 50%,#D4D0CA 100%)}
+#loginScreen h1{font-size:2.3rem;margin-bottom:6px;color:#1B8DA6;text-shadow:0 1px 2px rgba(0,0,0,.08)}
+#loginScreen p{color:#7A7875;margin-bottom:28px;font-size:.92rem}
+.loginBox{background:#FAFAF8;border:1px solid #C8C4BE;border-radius:14px;padding:34px 40px;width:340px;box-shadow:0 4px 24px rgba(0,0,0,.10)}
+.loginBox label{display:block;font-size:.85rem;color:#4A4845;margin-bottom:8px;margin-top:14px}
+.loginBox label:first-child{margin-top:0}
+.loginBox input{width:100%;padding:12px 14px;border-radius:8px;border:1px solid #C8C4BE;background:#F5F4F2;color:#1A1917;font-size:1rem}
+.loginBox input:focus{outline:none;border-color:#1B8DA6;box-shadow:0 0 0 3px rgba(27,141,166,.15)}
+.gender-row{display:flex;gap:10px;margin-top:8px}
+.gbtn{flex:1;padding:12px 6px;border-radius:8px;border:2px solid #C8C4BE;background:#F5F4F2;color:#4A4845;cursor:pointer;font-size:.9rem;transition:.2s;text-align:center}
+.gbtn:hover{border-color:#8AB8C8;color:#1A1917}
+.gbtn.sel{border-color:#1B8DA6;background:#E0F4F8;color:#1B8DA6;font-weight:700}
+.loginBox button.enter{margin-top:18px;width:100%;padding:13px;border:none;border-radius:8px;background:linear-gradient(135deg,#1B8DA6,#0B6B80);color:#FFFFFF;font-weight:700;font-size:1rem;cursor:pointer;transition:.2s}
+.loginBox button.enter:hover{background:linear-gradient(135deg,#2AACCA,#1B8DA6);transform:translateY(-1px);box-shadow:0 4px 16px rgba(27,141,166,.30)}
+#loginErr{color:#B91C1C;font-size:.83rem;margin-top:8px;min-height:18px;text-align:center}
+#app{display:none;flex:1;flex-direction:row;overflow:hidden}
+#gameArea{position:relative;flex:1;display:flex;align-items:center;justify-content:center;background:#E5E3DF}
+canvas{display:block;border:1px solid #C8C4BE;border-radius:6px;box-shadow:0 2px 16px rgba(0,0,0,.10)}
+#sidebar{width:282px;min-width:282px;background:#F0EFED;border-left:1px solid #D5D2CC;display:flex;flex-direction:column;overflow:hidden}
+#sidebar h2{padding:12px 14px 8px;font-size:.88rem;color:#1B8DA6;border-bottom:1px solid #D5D2CC;text-transform:uppercase;letter-spacing:1px}
+.sb-section{border-bottom:1px solid #D5D2CC}
+.sb-section h3{padding:8px 14px 5px;font-size:.78rem;color:#7A7875;text-transform:uppercase;letter-spacing:.8px}
+#nearbyList,#allDevList{padding:4px 8px 8px;max-height:150px;overflow-y:auto}
+.dev-item{display:flex;align-items:center;justify-content:space-between;padding:5px 6px;border-radius:6px;margin-bottom:2px;font-size:.82rem;cursor:pointer;transition:.15s}
+.dev-item:hover{background:#E8E6E2}
+.dev-item .di-name{flex:1;color:#2A2825}
+.di-state{font-size:.75rem;padding:2px 8px;border-radius:10px;font-weight:600}
+.state-on{background:#D1FAE5;color:#065F46}
+.state-off{background:#FEE2E2;color:#991B1B}
+.state-open{background:#DBEAFE;color:#1E40AF}
+.state-closed{background:#EDE9FE;color:#5B21B6}
+.state-watered{background:#D1FAE5;color:#065F46}
+.state-dry{background:#FEF3C7;color:#92400E}
+.state-occupied{background:#F3E8FF;color:#6B21A8}
+.state-free{background:#CCFBF1;color:#0F766E}
+#logBox{flex:1;overflow:auto;padding:4px;min-height:0;background:#FAFAF9}
+.log-tbl{border-collapse:collapse;font-size:.62rem;white-space:nowrap;width:max-content}
+.log-tbl thead th{background:#2AAAC8;color:#fff;padding:4px 7px;position:sticky;top:0;z-index:2;font-weight:700;letter-spacing:.02em;border-right:1px solid rgba(255,255,255,.25)}
+.log-tbl thead th:first-child{border-radius:4px 0 0 0}
+.log-tbl td{padding:2px 6px;border-bottom:1px solid #E8E6E2;text-align:center;min-width:28px}
+.log-tbl tr:nth-child(even){background:#F2F1EF}
+.log-tbl tr:hover{background:#E8F5FA}
+.st-on{color:#1878C0;font-weight:700;font-size:.68rem}
+.st-off{color:#C8C4BE;font-size:.62rem}
+.log-ts{color:#6A6865;font-size:.62rem;white-space:nowrap;min-width:130px;text-align:left!important}
+.log-act{color:#7B5EA7;font-weight:700;min-width:80px}
+.log-conf{color:#4A4845;font-style:italic;min-width:40px}
+#hud{position:absolute;top:42px;left:15px;background:rgba(240,239,237,.95);border:1px solid #C8C4BE;border-radius:8px;padding:7px 12px;font-size:.78rem;color:#4A4845;pointer-events:none;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+#exportBtn{margin:10px 12px 4px;padding:8px;border:none;border-radius:7px;background:#1B8DA6;color:#FFFFFF;font-weight:600;cursor:pointer;font-size:.83rem;transition:.2s}
+#exportBtn:hover{background:#0B6B80;box-shadow:0 2px 10px rgba(27,141,166,.25)}
+#downloadBtn{margin:0 12px 6px;padding:7px;border:1.5px solid #1B8DA6;border-radius:7px;background:transparent;color:#1B8DA6;font-weight:600;cursor:pointer;font-size:.78rem;transition:.2s}
+#downloadBtn:hover{background:#E0F4F8;box-shadow:0 2px 8px rgba(27,141,166,.15)}
+#roomLabel{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(240,239,237,.95);border:1px solid #C8C4BE;border-radius:20px;padding:5px 20px;font-size:.85rem;color:#1B8DA6;pointer-events:none;font-weight:600;letter-spacing:.5px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+
+
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ─────────────────────────────────────────────────────────────── -->
+<div id="loginScreen">
+  <h1>🏠 Smart Home</h1>
+  <p>Simulator</p>
+  <div class="loginBox">
+    <label>What is your name?</label>
+    <input id="username" type="text" placeholder="Type your name..." autocomplete="off"/>
+    <label>Choose your character</label>
+    <div class="gender-row">
+      <div id="btn-male" class="gbtn sel" onclick="selectGender('male')">👨 Male</div>
+      <div id="btn-female" class="gbtn" onclick="selectGender('female')">👩 Female</div>
+    </div>
+    <button class="enter" onclick="doLogin()">Enter the home →</button>
+    <div id="loginErr"></div>
+  </div>
+</div>
+
+<!-- ── APP ───────────────────────────────────────────────────────────────── -->
+<div id="app">
+  <div id="gameArea">
+    <canvas id="c"></canvas>
+    <div id="hud">Move: <br> WASD / ↑↓←→ <br> Interact: <br> E / M</div>
+    <div id="roomLabel">Living room</div>
+  </div>
+  <div id="sidebar">
+    <h2>🏠 Smart Home</h2>
+    <div class="sb-section"><h3>Nearby</h3><div id="nearbyList"></div></div>
+    <div class="sb-section"><h3>All devices</h3><div id="allDevList"></div></div>
+    <div class="sb-section" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <h3>Event log</h3>
+      <div id="actTagRow" style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-shrink:0">
+        <span style="font-size:.73rem;color:#4A4845;font-weight:600">Detected activity:</span>
+        <span id="actTag" style="font-size:.72rem;padding:2px 8px;border-radius:10px;background:#DDD5F0;color:#5B3FA0;font-weight:700">—</span>
+      </div>
+      <div id="logBox"></div>
+    </div>
+    <button id="exportBtn" onclick="exportLog()">✉ Send dataset by e-mail</button>
+    <button id="downloadBtn" onclick="downloadLocal()">⬇ Download log (.xlsx)</button>
+    <div id="dsBadge" style="text-align:center;font-size:.72rem;padding:4px 12px 10px;color:#0F766E;user-select:none" title="Each export is sent by e-mail automatically">recipient: oscarpcaceres@gmail.com</div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ── Constants ────────────────────────────────────────────────────────────────
+const CR=8, SPD=5, IR=50;
+
+// ── State ────────────────────────────────────────────────────────────────────
+let USERNAME='user', GENDER='male';
+let px=365, py=240;
+let keys={}, showGrid=false, logEntries=[], frameCount=0, lastRoom=null;
+
+// ── Contextual inference: time scale and thresholds ──────────────────────────
+// 1 real second = 1 simulated minute (adjustable)
+const TIME_SCALE=60;
+// Minimum duration (simulated minutes) required to confirm each activity
+const MIN_DUR={computer:15, tv:10, stove:5, oven:5, microwave:1,
+               bed_sensor:30, shower:3, floor_lamp:5, bedside_lamp:5};
+const onSince={};          // device id -> instant (ms) when it was activated
+let lastConfidence='low'; // confidence of the last inference
+let reevalTimer=null;
+
+// ── Scenario reset (without reloading the page) ───────────────────────────────
+const INITIAL_STATES = {};  // filled on first start
+
+function captureInitialStates(){
+  DEVICES.forEach(d=>{ INITIAL_STATES[d.id]=d.state; });
+}
+
+function resetScenario(){
+  // 1. Initial avatar position
+  px=365; py=240;
+  // 2. Restore the original states of all devices
+  DEVICES.forEach(d=>{ if(INITIAL_STATES[d.id]!==undefined) d.state=INITIAL_STATES[d.id]; });
+  resetOnSince();
+  // 3. Clear the event log
+  logEntries=[];
+  frameCount=0;
+  lastRoom=null;
+  keys={};
+  // 4. Rebuild an empty log table and take the first snapshot
+  initLogTable();
+  addSnapshot();
+  // 5. Refresh the side panels
+  renderSidebar();
+  updateDatasetBadge('idle');
+  const tag=document.getElementById('actTag');
+  if(tag) tag.textContent='—';
+}
+
+// ── Rooms ────────────────────────────────────────────────────────────────────
+const ROOMS=[
+  {id:'entrance',    name:'Entrance',    x:20,  y:20,  w:180, h:140, color:'#EBE8E3'},
+  {id:'kitchen',     name:'Kitchen',     x:20,  y:160, w:180, h:180, color:'#EBE8E3'},
+  {id:'office',    name:'Office',    x:20,  y:340, w:180, h:120, color:'#EBE8E3'},
+  {id:'living',       name:'Living room',       x:200, y:20,  w:330, h:440, color:'#EBE8E3'},
+  {id:'laundry', name:'Laundry', x:530, y:20,  w:230, h:560, color:'#EBE8E3'},
+  {id:'bedroom', name:'Bedroom', x:20,  y:460, w:330, h:120, color:'#EBE8E3'},
+  {id:'bathroom',       name:'Bathroom',       x:350, y:460, w:180, h:120, color:'#EBE8E3'},
+];
+
+// Passages: each spans 2×CR=16px across the shared wall
+const PASSAGES=[
+  {id:'d1',from:'living',to:'entrance',    orient:'v',x:200-CR,y:55, w:2*CR,h:70},
+  {id:'d2',from:'living',to:'kitchen',     orient:'v',x:200-CR,y:225,w:2*CR,h:70},
+  {id:'d3',from:'living',to:'office',    orient:'v',x:200-CR,y:360,w:2*CR,h:60},
+  {id:'d4',from:'living',to:'laundry', orient:'v',x:530-CR,y:175,w:2*CR,h:80},
+  {id:'d5',from:'living',to:'bedroom', orient:'h',x:235,   y:460-CR,w:80,h:2*CR},
+  {id:'d6',from:'living',to:'bathroom',       orient:'h',x:390,   y:460-CR,w:80,h:2*CR},
+];
+
+// ── Devices ──────────────────────────────────────────────────────────────────
+const DEVICES=[
+  // Entrance (20-200, 20-160)
+  {id:'light_entrance', room:'entrance',    name:'Entrance Light',       x:55,  y:42,  type:'light',    state:'off'},
+  {id:'main_door', room:'entrance',    name:'Main Door',  x:44,  y:90,  type:'maindoor', state:'closed'},
+  {id:'sensor_entrance',  room:'entrance',    name:'Entrance Sensor',    x:170, y:42,  type:'sensor',   state:'off'},
+  {id:'plant1',     room:'entrance',    name:'Plant 1',          x:85,  y:135, type:'plant',    state:'dry'},
+  {id:'plant2',     room:'entrance',    name:'Plant 2',          x:168, y:135, type:'plant',    state:'dry'},
+
+  // Kitchen (20-200, 160-340)
+  {id:'light_kitchen',  room:'kitchen',     name:'Kitchen Light',        x:185, y:204, type:'light',    state:'off'},
+  {id:'blind_kitchen',room:'kitchen',     name:'Kitchen Blind',   x:170, y:174, type:'blind',    state:'closed'},
+  {id:'fridge',      room:'kitchen',     name:'Fridge',            x:35,  y:242, type:'fridge',   state:'on'},
+  {id:'stove',      room:'kitchen',     name:'Stove',            x:40, y:172, type:'stove',    state:'off'},
+  {id:'oven',       room:'kitchen',     name:'Oven',             x:38,  y:295, type:'oven',    state:'off'},
+  {id:'microwave',  room:'kitchen',     name:'Microwave',        x:100, y:313, type:'micro',    state:'off'},
+  {id:'sink',   room:'kitchen',     name:'Sink',         x:110, y:174, type:'sink',     state:'off'},
+  {id:'blender',    room:'kitchen',     name:'Blender',          x:165, y:313, type:'blender',  state:'off'},
+  {id:'sensor_gas',  room:'kitchen',     name:'Gas S.',            x:68,  y:172, type:'sensor',   state:'off'},
+
+  // Office (20-200, 340-460)
+  {id:'light_office', room:'office',    name:'Office Light',       x:175,  y:435, type:'light',    state:'off'},
+  {id:'computer',    room:'office',    name:'Laptop',          x:45,  y:358, type:'monitor',  state:'off'},
+  {id:'blind_office',room:'office',    name:'Office Blind',    x:45, y:435, type:'blind',    state:'off'},
+  {id:'printer',   room:'office',    name:'Printer',         x:100, y:358, type:'printer',  state:'off'},
+  {id:'speaker_office', room:'office',    name:'Office Spk.',     x:165, y:358, type:'speaker',  state:'off'},
+
+  // Living room (200-530, 20-460)
+  {id:'light_living',    room:'living',       name:'Living Light',          x:240, y:48,  type:'light',    state:'on'},
+  {id:'tv',     room:'living',       name:'TV',                x:365, y:48,  type:'tv',       state:'off'},
+  {id:'thermostat',  room:'living',       name:'Thermostat',        x:515, y:68,  type:'thermo',   state:'on'},
+  {id:'sofa',        room:'living',       name:'Sofa',              x:365, y:200, type:'sofa',     state:'free'},
+  {id:'dining_table',room:'living',       name:'Dining Table',      x:365, y:318, type:'table',    state:'free'},
+  {id:'ac_living',   room:'living',       name:'Air Cond.',       x:465, y:38, type:'ac',       state:'off'},
+  {id:'blind_living',room:'living',       name:'Living Blind',       x:505, y:400, type:'blind',    state:'closed'},
+  {id:'speaker_living',     room:'living',       name:'Speaker',           x:515, y: 140, type:'speaker',  state:'off'},
+  {id:'motion_sensor', room:'living',       name:'Motion S.',       x:220, y:448, type:'sensor',   state:'off'},
+  {id:'sofa_left',    room:'living',       name:'Sofa L.',         x:268, y:120, type:'sofa_v',  state:'free'},
+  {id:'sofa_right',    room:'living',       name:'Sofa R.',         x:450, y:120, type:'sofa_v',  state:'free'},
+  {id:'coffee_table', room:'living',       name:'Coffee Table',     x:365, y:120, type:'coffeetable', state:'free'},
+  {id:'armchair',      room:'living',       name:'Armchair',            x:510, y:330, type:'armchair', state:'free'},
+  {id:'bookshelf',    room:'living',       name:'Bookshelf',          x:220, y:320, type:'bookshelf', state:'off'},
+  {id:'floor_lamp', room:'living',       name:'Floor Lamp',       x:510, y:285, type:'floorlamp', state:'off'},
+
+  // Laundry room (530-760, 20-580)
+  {id:'light_laundry',   room:'laundry', name:'Laundry Light',    x:560, y:165, type:'light',    state:'off'},
+  {id:'washer',    room:'laundry', name:'Washer',          x:640, y:255, type:'washer',   state:'off'},
+  {id:'dryer',    room:'laundry', name:'Dryer',          x:640, y:345, type:'dryer',    state:'off'},
+  {id:'humidity_sensor',  room:'laundry', name:'Humidity S.',    x:745, y:165, type:'sensor',   state:'off'},
+  {id:'blind_laundry1',room:'laundry', name:'Laundry Blind 1',  x:730, y:365, type:'blind',    state:'closed'},
+  {id:'blind_laundry2',room:'laundry', name:'Laundry Blind 2',  x:730, y:465, type:'blind',    state:'closed'},
+  {id:'speaker_laundry', room:'laundry', name:'Laundry Spk.',      x:545, y: 365, type:'speaker',  state:'off'}, 
+  {id:'irrigation_sensor',room:'laundry',    name:'Irrigation S.',   x:640, y:165, type:'watersensor', state:'off'}, 
+  {id:'plant3',     room:'laundry',    name:'Plant 3',       x:570, y:555, type:'plant',    state:'dry'},
+  {id:'plant4',     room:'laundry',    name:'Plant 4',       x:640, y:555, type:'plant',    state:'dry'},  
+  {id:'plant5',     room:'laundry',    name:'Plant 5',       x:710, y:555, type:'plant',    state:'dry'},
+
+  // Bedroom (20-350, 460-580)
+  {id:'light_bedroom',   room:'bedroom', name:'Bedroom Light',    x:325,  y:470, type:'light',    state:'off'},
+  {id:'mirror_bedroom',  room:'bedroom', name:'Mirror',            x:122, y:480, type:'mirror',   state:'off'},
+  {id:'bed_sensor', room:'bedroom', name:'Bed Sensor',       x:125, y:555, type:'bedsens',  state:'off'},
+  {id:'blind_bedroom',room:'bedroom', name:'Bedroom Blind',     x:52, y:480, type:'blind',    state:'closed'},
+  {id:'bedside_lamp',   room:'bedroom', name:'Bedside Lamp',         x:52,  y:558, type:'lamp',     state:'off'},
+  {id:'ac_bedroom',  room:'bedroom', name:'Air Cond.',       x:312, y:558, type:'ac',       state:'off'},
+
+  // Bathroom (350-530, 460-580)
+  {id:'light_bathroom',    room:'bathroom',       name:'Bath Light',            x:390, y:471, type:'light',    state:'off'},
+  {id:'blind_bathroom',room:'bathroom',       name:'Bath Blind',       x:470, y:558, type:'blind',    state:'closed'},
+  {id:'shower',       room:'bathroom',       name:'Shower',             x:518, y:471, type:'shower',   state:'off'},
+  {id:'toilet',     room:'bathroom',       name:'Toilet',           x:518, y:525, type:'toilet',   state:'off'},
+  {id:'washbasin',      room:'bathroom',       name:'Washbasin',            x:415, y:555, type:'sink',     state:'off'},
+  {id:'smart_mirror',room:'bathroom',       name:'Bath Mirror',         x:370, y:558, type:'mirror',   state:'off'},
+];
+
+function getRoomLight(rid){return DEVICES.find(d=>d.room===rid&&d.type==='light');}
+
+// ── Weather ───────────────────────────────────────────────────────────────────
+const WX={temp:22.0,hum:65,wind:12,cond:0,tick:0};
+const WX_ICONS=['☀','⛅','☁','🌧'];
+function tickWeather(){
+  if(++WX.tick%180!==0) return;
+  WX.temp=Math.max(10,Math.min(40,WX.temp+(Math.random()-.5)*.5));
+  WX.hum =Math.max(30,Math.min(95,WX.hum +(Math.random()-.5)*2));
+  WX.wind=Math.max(0, Math.min(60,WX.wind+(Math.random()-.5)*1.5));
+  if(Math.random()<.05) WX.cond=(WX.cond+1)%4;
+}
+
+// ── Walkability ───────────────────────────────────────────────────────────────
+function isWalkable(cx,cy){
+  if(cx>=20+CR &&cx<=200-CR&&cy>=20+CR &&cy<=160-CR) return true;
+  if(cx>=20+CR &&cx<=200-CR&&cy>=160+CR&&cy<=340-CR) return true;
+  if(cx>=20+CR &&cx<=200-CR&&cy>=340+CR&&cy<=460-CR) return true;
+  if(cx>=200+CR&&cx<=530-CR&&cy>=20+CR &&cy<=460-CR) return true;
+  if(cx>=530+CR&&cx<=760-CR&&cy>=20+CR &&cy<=580-CR) return true;
+  if(cx>=20+CR &&cx<=350-CR&&cy>=460+CR&&cy<=580-CR) return true;
+  if(cx>=350+CR&&cx<=530-CR&&cy>=460+CR&&cy<=580-CR) return true;
+  for(const p of PASSAGES) if(cx>=p.x&&cx<=p.x+p.w&&cy>=p.y&&cy<=p.y+p.h) return true;
+  return false;
+}
+function currentRoom(){
+  if(px>=20 &&px<=200&&py>=20 &&py<=160) return 'entrance';
+  if(px>=20 &&px<=200&&py>=160&&py<=340) return 'kitchen';
+  if(px>=20 &&px<=200&&py>=340&&py<=460) return 'office';
+  if(px>=200&&px<=530&&py>=20 &&py<=460) return 'living';
+  if(px>=530&&px<=760&&py>=20 &&py<=580) return 'laundry';
+  if(px>=20 &&px<=350&&py>=460&&py<=580) return 'bedroom';
+  if(px>=350&&px<=530&&py>=460&&py<=580) return 'bathroom';
+  return 'living';
+}
+
+// ── Logging (horizontal dataset format — automatic activity) ──────────────────
+function stateToInt(dev){
+  const s=dev.state;
+  return (s==='on'||s==='open'||s==='occupied'||s==='watered')?1:0;
+}
+function devOn(id){
+  const d=DEVICES.find(x=>x.id===id);
+  return d&&(d.state==='on'||d.state==='open'||d.state==='occupied'||d.state==='watered');
+}
+function tsNow(){
+  const d=new Date();const pad=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}_${pad(d.getMinutes())}_${pad(d.getSeconds())}`;
+}
+// ── Automatic activity recognition (contextual) ──────────────────────────────
+// Each rule combines the user's room + proximity to the device +
+// time the device has been active + time of day. If the evidence is insufficient,
+// it returns 'undetermined' instead of forcing an activity.
+function resetOnSince(){
+  Object.keys(onSince).forEach(k=>delete onSince[k]);
+  const now=Date.now();
+  DEVICES.forEach(d=>{ if(devOn(d.id)) onSince[d.id]=now; });
+}
+function minutesOn(id){
+  if(!devOn(id)||!onSince[id]) return 0;
+  return (Date.now()-onSince[id])/1000*TIME_SCALE/60;
+}
+function lasted(id){ return devOn(id)&&minutesOn(id)>=(MIN_DUR[id]||0); }
+function near(id){
+  const d=DEVICES.find(x=>x.id===id);
+  return !!d&&Math.hypot(d.x-px,d.y-py)<=IR*1.5;
+}
+function res(activity,confidence){ lastConfidence=confidence; return activity; }
+
+function inferActivity(){
+  const room=currentRoom();
+  const hr=new Date().getHours();
+  const night=hr>=22||hr<7;
+
+  // OFFICE
+  if(room==='office'){
+    if(devOn('computer')){
+      if(lasted('computer')&&near('computer')) return res('work','high');
+      if(lasted('computer'))                   return res('undetermined','low'); // on, user away
+      return res('brief_computer_use','low');                                  // e.g. a quick lookup
+    }
+    if(devOn('printer')) return res('print','medium');
+    return res('undetermined','low');
+  }
+  // BEDROOM
+  if(room==='bedroom'){
+    if(devOn('bed_sensor')){
+      if(lasted('bed_sensor')&&night&&!devOn('bedside_lamp')) return res('sleep','high');
+      if(lasted('bed_sensor')&&night)                      return res('read_at_night','medium'); // in bed with the bedside lamp on
+      if(lasted('bed_sensor'))                             return res('nap','medium');
+      return res('rest_in_bedroom','low');
+    }
+    if(lasted('bedside_lamp')&&hr>=22) return res('read_at_night','medium');
+    if(devOn('bedside_lamp')&&hr<9)    return res('wake_up','medium');
+    if(devOn('mirror_bedroom'))         return res('get_ready','medium');
+    return res('undetermined','low');
+  }
+  // BATHROOM
+  if(room==='bathroom'){
+    if(devOn('shower'))        return lasted('shower')?res('have_shower','high'):res('undetermined','low');
+    if(devOn('washbasin'))       return res('wash_hands','medium');
+    if(devOn('smart_mirror')) return res('personal_grooming','medium');
+    return res('undetermined','low');
+  }
+  // KITCHEN (the fridge is always on, so it is not used as evidence)
+  if(room==='kitchen'){
+    if(lasted('stove')||lasted('oven')) return res('cook','high');
+    if(devOn('stove')||devOn('oven'))   return res('prepare_to_cook','low');
+    if(devOn('microwave'))               return res('heat_food','medium');
+    if(devOn('blender'))                 return res('prepare_drink','medium');
+    if(devOn('sink'))                return res('wash_dishes','medium');
+    return res('undetermined','low');
+  }
+  // LIVING ROOM
+  if(room==='living'){
+    const sitting=devOn('sofa')||devOn('sofa_left')||devOn('sofa_right')||devOn('armchair');
+    if(devOn('tv')){
+      if(lasted('tv')&&sitting) return res('watch_tv','high');
+      if(lasted('tv'))          return res('watch_tv','medium');
+      return res('undetermined','low'); // channel surfing or TV switched on in passing
+    }
+    if(lasted('floor_lamp')&&sitting) return res('read','high');
+    if(devOn('dining_table')){
+      if(hr>=6&&hr<10)  return res('breakfast','medium');
+      if(hr>=12&&hr<15) return res('lunch','medium');
+      if(hr>=19&&hr<23) return res('dinner','medium');
+      return res('eat','low');
+    }
+    if(sitting)           return res('rest','medium');
+    if(devOn('speaker_living'))  return res('listen_to_music','medium');
+    return res('undetermined','low');
+  }
+  // LAUNDRY ROOM
+  if(room==='laundry'){
+    if(devOn('washer'))     return res('do_laundry','high');
+    if(devOn('dryer'))     return res('dry_clothes','high');
+    if(devOn('irrigation_sensor')) return res('water_plants','high');
+    return res('undetermined','low');
+  }
+  // ENTRANCE
+  if(room==='entrance'){
+    if(devOn('main_door')) return res('arriving_leaving','medium');
+    return res('undetermined','low');
+  }
+  return res('undetermined','low');
+}
+// Duration-based activities are confirmed as time passes,
+// so inference is re-evaluated every second and a row is logged if the activity changes.
+function startReevaluation(){
+  if(reevalTimer) return;
+  reevalTimer=setInterval(()=>{
+    if(!logEntries.length) return;
+    const last=logEntries[logEntries.length-1];
+    const act=inferActivity();
+    if(act!==last.activity||lastConfidence!==last.confidence) addSnapshot();
+  },1000);
+}
+function getDevCols(){return DEVICES.map(d=>d.id);}
+function initLogTable(){
+  const box=document.getElementById('logBox');
+  box.innerHTML='';
+  const tbl=document.createElement('table');
+  tbl.id='logTable';tbl.className='log-tbl';
+  const thead=tbl.createTHead();const tr=thead.insertRow();
+  ['timestamp','activity','confidence',...getDevCols()].forEach(h=>{
+    const th=document.createElement('th');th.textContent=h;tr.appendChild(th);
+  });
+  tbl.createTBody();
+  box.appendChild(tbl);
+}
+function addSnapshot(){
+  const ts=tsNow();
+  const act=inferActivity();
+  // Update the visual indicator
+  const tag=document.getElementById('actTag');
+  if(tag){tag.textContent=act.replace(/_/g,' ')+' ('+lastConfidence+')';}
+  const cols=getDevCols();
+  const conf=lastConfidence;
+  const row={ts,activity:act,confidence:conf};
+  cols.forEach(id=>{const d=DEVICES.find(x=>x.id===id);row[id]=d?stateToInt(d):0;});
+  logEntries.push(row);
+  const tbody=document.querySelector('#logTable tbody');
+  if(!tbody) return;
+  const tr=tbody.insertRow();
+  let td;
+  td=tr.insertCell();td.textContent=ts;td.className='log-ts';
+  td=tr.insertCell();td.textContent=act;td.className='log-act';
+  td=tr.insertCell();td.textContent=conf;td.className='log-conf';
+  cols.forEach(id=>{
+    td=tr.insertCell();
+    const v=row[id];td.textContent=v;
+    td.className=v?'st-on':'st-off';
+  });
+  const box=document.getElementById('logBox');
+  box.scrollTop=box.scrollHeight;
+}
+// ── E-mail delivery ──────────────────────────────────────────────────────────
+// Two modes:
+//   A) Immediate: download + open Gmail pre-filled (attach the file and press Send)
+//   B) Automatic: Google Apps Script (your own Gmail sends a real attachment, no clicks)
+//      → paste your Apps Script URL into GAS_URL and mode B is enabled automatically.
+
+const RECIPIENT='oscarpcaceres@gmail.com';
+const GAS_URL='https://script.google.com/macros/s/AKfycbzarco9agfFMa_4HrPqB7bTvmTRaNhICq8IrkM0SdQeo8IBEe5sjDqBL7eWuV59POWo/exec';
+
+function updateDatasetBadge(state,msg){
+  const el=document.getElementById('dsBadge');
+  if(!el) return;
+  if(state==='ok'){el.textContent=msg||'✓ ready';el.style.color='#0F766E';}
+  else if(state==='sending'){el.textContent=msg||'sending...';el.style.color='#7B5EA7'; }
+  else if(state==='err'){el.textContent=msg||'✗ error';el.style.color='#B91C1C';}
+  else{
+    el.textContent=GAS_URL?'automatic mode · '+RECIPIENT:'recipient: '+RECIPIENT;
+    el.style.color='#0F766E';
+    el.title='Each export goes to '+RECIPIENT;
+    
+  }
+}
+
+// Mode B — Google Apps Script: fully automatic delivery with a real attachment
+async function sendViaGAS(buf,fname,stamp,rows,cols){
+  const b64=btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const r=await fetch(GAS_URL,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'}, // avoids the CORS preflight
+    body:JSON.stringify({
+      to:RECIPIENT,
+      fname,stamp,b64,
+      message:`Dataset ${stamp}\nUser: ${USERNAME}\nRows: ${rows} · Devices: ${cols}`
+    })
+  });
+  const j=await r.json();
+  if(!j.ok) throw new Error(j.error||'GAS error');
+  return j;
+}
+
+// Mode A — local download + open Gmail compose with to/subject/body pre-filled
+function openGmailCompose(fname,stamp,rows,cols){
+  const subject=encodeURIComponent(`Smart Home Dataset — ${stamp}`);
+  const body=encodeURIComponent(
+    `Dataset exported from the Smart Home Simulator\n`+
+    `User: ${USERNAME}\n`+
+    `Date: ${stamp}\n`+
+    `Rows: ${rows} · Devices: ${cols}\n\n`+
+    `The file "${fname}" has just been saved to your Downloads folder.\n`+
+    `Attach it with the Gmail paper clip (it appears first under "Recent") and press Send.\n`
+  );
+  const url=`https://mail.google.com/mail/?view=cm&fs=1&to=${RECIPIENT}&su=${subject}&body=${body}`;
+  window.open(url,'_blank','noopener');
+}
+
+// Builds the workbook and returns the buffer ready to send or download
+function buildWorkbook(){
+  if(!logEntries.length){alert('No records yet. Interact with some devices first.');return null;}
+  const cols=getDevCols();
+  const header=['timestamp','activity','confidence',...cols];
+  const rows=logEntries.map(e=>[e.ts,e.activity,e.confidence,...cols.map(id=>e[id]??0)]);
+
+  const ws=XLSX.utils.aoa_to_sheet([header,...rows]);
+  ws['!cols']=[{wch:20},{wch:18},{wch:11},...cols.map(()=>({wch:12}))];
+  ws['!freeze']={xSplit:0,ySplit:1,topLeftCell:'A2',activePane:'bottomLeft',state:'frozen'};
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'SmartHome_Dataset');
+
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  const stamp=tsNow().replace(/[:\s]/g,'_');
+  const fname=`smarthome_dataset_${stamp}.xlsx`;
+  return {wb,buf,stamp,fname,rows:rows.length,cols:cols.length};
+}
+
+// Plain local download — no e-mail, no Gmail, no network
+function downloadLocal(){
+  const pkg=buildWorkbook();
+  if(!pkg) return;
+  XLSX.writeFile(pkg.wb,pkg.fname);
+  console.log('[SmartHome] ✓ Downloaded locally: '+pkg.fname);
+  updateDatasetBadge('ok','✓ downloaded: '+pkg.fname);
+
+  setTimeout(() => {
+    updateDatasetBadge('idle');
+    showConfirmModal();
+  }, 1200);
+}
+
+
+// E-mail delivery (GAS if configured, otherwise download + Gmail compose)
+async function exportLog(){
+  const pkg=buildWorkbook();
+  if(!pkg) return;
+  const {wb,buf,stamp,fname,rows,cols}=pkg;
+
+  // Mode B (automatic) if GAS_URL is configured
+  if(GAS_URL){
+    updateDatasetBadge('sending','sending to '+RECIPIENT+'...');
+
+    // Show the loading modal IMMEDIATELY, before the await
+    const loadingModal = showLoadingModal("Sending data...");
+
+    try{
+      await sendViaGAS(buf,fname,stamp,rows,cols);
+      console.log('[SmartHome] ✓ E-mail sent via Apps Script');
+
+      updateDatasetBadge('ok', '✓ sent to ' + RECIPIENT);
+      loadingModal.remove();
+
+      showSuccessModal(`✓ Sent to ${RECIPIENT}`, () => {
+        showConfirmModal();
+      });
+
+      return;
+    }catch(err){
+      loadingModal.remove();
+      console.error('[SmartHome] Apps Script failed, falling back to mode A:',err);
+      updateDatasetBadge('err','✗ GAS failed, use manual mode');
+    }
+  }
+
+  // Mode A (immediate): download + Gmail compose
+  XLSX.writeFile(wb,fname);
+  openGmailCompose(fname,stamp,rows,cols);
+  updateDatasetBadge('ok','✓ file downloaded · attach it in Gmail');
+  setTimeout(()=>updateDatasetBadge('idle'),5000);
+}
+
+/* =========================
+   MODAL: LOADING
+========================= */
+function showLoadingModal(message) {
+  const modal = document.createElement('div');
+  modal.style.cssText = baseOverlayStyle();
+
+  modal.innerHTML = `
+    <div style="${boxStyle()}">
+      <div style="margin-bottom:16px;">
+        <div class="spinner" style="${spinnerStyle()}"></div>
+      </div>
+      <p>${message}</p>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  return modal;
+}
+
+
+/* =========================
+   MODAL: SUCCESS
+========================= */
+function showSuccessModal(message, onClose) {
+  const modal = document.createElement('div');
+  modal.style.cssText = baseOverlayStyle();
+
+  modal.innerHTML = `
+    <div style="${boxStyle()}">
+      <p style="margin-bottom:16px;">${message}</p>
+      <button id="closeBtn" style="${primaryBtn()}">Continue</button>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  document.getElementById('closeBtn').onclick = () => {
+    modal.remove();
+    if (onClose) onClose();
+  };
+
+  setTimeout(() => {
+    if (document.body.contains(modal)) {
+      modal.remove();
+      if (onClose) onClose();
+    }
+  }, 2000);
+}
+
+
+/* =========================
+   MODAL: CONFIRM
+========================= */
+function showConfirmModal() {
+  const modal = document.createElement('div');
+  modal.style.cssText = baseOverlayStyle();
+
+  modal.innerHTML = `
+    <div style="${boxStyle()}">
+      <p style="margin-bottom:16px;">
+        Do you want to reset the interface and continue with the next scenario?
+      </p>
+      <button id="yesBtn" style="${primaryBtn()}">Yes</button>
+      <button id="noBtn" style="${secondaryBtn()}">No</button>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  document.getElementById('yesBtn').onclick = () => {
+    modal.remove();
+    resetScenario();
+  };
+
+  document.getElementById('noBtn').onclick = () => {
+    modal.remove();
+  };
+}
+
+
+/* =========================
+   STYLES
+========================= */
+function baseOverlayStyle() {
+  return `
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    background:rgba(0,0,0,0.5);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:9999;
+  `;
+}
+
+function boxStyle() {
+  return `
+    background:white;
+    padding:24px;
+    border-radius:10px;
+    text-align:center;
+    min-width:280px;
+    box-shadow:0 8px 25px rgba(0,0,0,0.2);
+    font-family:sans-serif;
+  `;
+}
+
+function primaryBtn() {
+  return `
+    padding:10px 18px;
+    margin:6px;
+    border:none;
+    border-radius:6px;
+    background:#2563eb;
+    color:white;
+    cursor:pointer;
+  `;
+}
+
+function secondaryBtn() {
+  return `
+    padding:10px 18px;
+    margin:6px;
+    border:none;
+    border-radius:6px;
+    background:#e5e7eb;
+    color:#374151;
+    cursor:pointer;
+  `;
+}
+
+function spinnerStyle() {
+  return `
+    width:32px;
+    height:32px;
+    border:4px solid #e5e7eb;
+    border-top:4px solid #2563eb;
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+    margin:auto;
+  `;
+}
+
+// global animation
+const style = document.createElement('style');
+style.innerHTML = `
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}`;
+document.head.appendChild(style);
+
+// ── Canvas ────────────────────────────────────────────────────────────────────
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+canvas.width=780;canvas.height=600;
+
+// ── Input ─────────────────────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(document.activeElement&&document.activeElement.tagName==='INPUT') return;
+  keys[e.key]=true;
+  if(e.key==='g'||e.key==='G') showGrid=!showGrid;
+  if(e.key==='e'||e.key==='E'||e.key==='m'||e.key==='M') tryInteract();
+  e.preventDefault();
+});
+document.addEventListener('keyup',e=>{
+  if(document.activeElement&&document.activeElement.tagName==='INPUT') return;
+  keys[e.key]=false;
+});
+
+// ── Interaction ───────────────────────────────────────────────────────────────
+function tryInteract(){
+  let best=null,bd=IR;
+  for(const d of DEVICES){const dist=Math.hypot(d.x-px,d.y-py);if(dist<bd){bd=dist;best=d;}}
+  if(!best) return;
+  toggleDevice(best);
+  addSnapshot();
+  renderSidebar();
+}
+function toggleDevice(dev){
+  const t=dev.type;
+  if(t==='door'||t==='maindoor'||t==='blind') dev.state=dev.state==='open'?'closed':'open';
+  else if(t==='plant') dev.state=dev.state==='watered'?'dry':'watered';
+  else if(t==='sofa'||t==='sofa_v'||t==='table'||t==='coffeetable'||t==='armchair'||t==='bookshelf') dev.state=dev.state==='occupied'?'free':'occupied';
+  else if(t==='watersensor'){
+    dev.state=dev.state==='on'?'off':'on';
+    const watered=dev.state==='on';
+    ['plant1','plant2','plant3','plant4','plant5'].forEach(pid=>{
+      const p=DEVICES.find(d=>d.id===pid);
+      if(p) p.state=watered?'watered':'dry';
+    });
+  }
+  else dev.state=dev.state==='on'?'off':'on';
+  // Record the activation instant (for the duration thresholds)
+  DEVICES.forEach(d=>{
+    if(devOn(d.id)&&!onSince[d.id]) onSince[d.id]=Date.now();
+    if(!devOn(d.id)) delete onSince[d.id];
+  });
+}
+
+// ── Sidebar ───────────────────────────────────────────────────────────────────
+function renderSidebar(){
+  renderDL(document.getElementById('nearbyList'),DEVICES.filter(d=>Math.hypot(d.x-px,d.y-py)<IR+20));
+  renderDL(document.getElementById('allDevList'),DEVICES);
+}
+function renderDL(el,devs){
+  el.innerHTML='';
+  devs.forEach(dev=>{
+    const div=document.createElement('div');div.className='dev-item';
+    div.innerHTML=`<span class="di-name">${dev.name}</span><span class="di-state state-${dev.state}">${dev.state}</span>`;
+    div.onclick=()=>{toggleDevice(dev);addSnapshot();renderSidebar();};
+    el.appendChild(div);
+  });
+}
+
+// ── Update ────────────────────────────────────────────────────────────────────
+function update(){
+  frameCount++;tickWeather();
+  let dx=0,dy=0;
+  if(keys['ArrowLeft'] ||keys['a']||keys['A']) dx-=SPD;
+  if(keys['ArrowRight']||keys['d']||keys['D']) dx+=SPD;
+  if(keys['ArrowUp']   ||keys['w']||keys['W']) dy-=SPD;
+  if(keys['ArrowDown'] ||keys['s']||keys['S']) dy+=SPD;
+  if(dx||dy){
+    const nx=px+dx,ny=py+dy;
+    if(isWalkable(nx,ny)){px=nx;py=ny;}
+    else if(isWalkable(nx,py)){px=nx;}
+    else if(isWalkable(px,ny)){py=ny;}
+  }
+  const rm=currentRoom();
+  if(rm!==lastRoom){
+    if(lastRoom) addSnapshot();
+    lastRoom=rm;
+    document.getElementById('roomLabel').textContent=ROOMS.find(r=>r.id===rm)?.name||rm;
+  }
+  if(frameCount%10===0) renderSidebar();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function rr(x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();
+}
+function splitSeg(a,b,gaps){
+  let s=[[a,b]];
+  gaps.forEach(g=>{s=s.flatMap(([sa,sb])=>{
+    if(g.b<=sa||g.a>=sb) return [[sa,sb]];
+    const o=[];if(sa<g.a)o.push([sa,g.a]);if(g.b<sb)o.push([g.b,sb]);return o;
+  });});return s;
+}
+function hWall(ax,bx,y,gaps){splitSeg(ax,bx,gaps).forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(a,y);ctx.lineTo(b,y);ctx.stroke();});}
+function vWall(ay,by,x,gaps){splitSeg(ay,by,gaps).forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(x,a);ctx.lineTo(x,b);ctx.stroke();});}
+
+// ── Room + glow ───────────────────────────────────────────────────────────────
+function drawRooms(){
+  ROOMS.forEach(r=>{
+    ctx.fillStyle=r.color;ctx.fillRect(r.x,r.y,r.w,r.h);
+    const L=getRoomLight(r.id);
+    if(L&&L.state==='on'){
+      const g=ctx.createRadialGradient(r.x+r.w/2,r.y+r.h/2,0,r.x+r.w/2,r.y+r.h/2,Math.max(r.w,r.h)*.85);
+      g.addColorStop(0,'rgba(255,200,60,.22)');g.addColorStop(.55,'rgba(255,180,40,.10)');g.addColorStop(1,'rgba(255,160,30,.01)');
+      ctx.fillStyle=g;ctx.fillRect(r.x,r.y,r.w,r.h);
+    }
+  });
+}
+
+function drawGrid(){
+  if(!showGrid) return;
+  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=.5;
+  for(let x=0;x<780;x+=20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,600);ctx.stroke();}
+  for(let y=0;y<600;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(780,y);ctx.stroke();}
+}
+
+// ── Walls ─────────────────────────────────────────────────────────────────────
+function drawWalls(){
+  ctx.strokeStyle='#7A9BB8';ctx.lineWidth=2;
+  // Outer boundary, left wall has gap for main entrance y=70..110
+  ctx.beginPath();ctx.moveTo(20,20);ctx.lineTo(760,20);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(760,20);ctx.lineTo(760,580);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(760,580);ctx.lineTo(20,580);ctx.stroke();
+  vWall(20,580,20,[{a:70,b:110}]);
+  // Main entrance arch on left outer wall
+  ctx.strokeStyle='#1B8DA6';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(20,90,20,Math.PI/2,-Math.PI/2,true);ctx.stroke();
+  ctx.strokeStyle='#5A90B0';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(20,70);ctx.lineTo(36,70);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(20,110);ctx.lineTo(36,110);ctx.stroke();
+  // Entrance label on the arch
+  ctx.fillStyle='rgba(27,141,166,.90)';ctx.font='bold 7px Segoe UI';ctx.textAlign='center';
+  ctx.fillText('ENTRANCE',20,52);
+
+  ctx.strokeStyle='#7A9BB8';ctx.lineWidth=2;
+  // Left column ↔ living room (x=200, y=20..460) gaps d1,d2,d3
+  vWall(20,460,200,[{a:55,b:125},{a:225,b:295},{a:360,b:420}]);
+  // Entrance ↔ kitchen (y=160)
+  hWall(20,200,160,[]);
+  // Kitchen ↔ office (y=340)
+  hWall(20,200,340,[]);
+  // Office ↔ bedroom (y=460, x=20..200) no door
+  hWall(20,200,460,[]);
+  // Living room ↔ laundry room (x=530) gap d4
+  vWall(20,580,530,[{a:175,b:255}]);
+  // Living room bottom ↔ bedroom + bathroom (y=460) gaps d5,d6
+  hWall(200,530,460,[{a:235,b:315},{a:390,b:470}]);
+  // Bedroom ↔ bathroom (x=350)
+  vWall(460,580,350,[]);
+
+  // Door frames
+  ctx.strokeStyle='#5A90B0';ctx.lineWidth=3;
+  PASSAGES.forEach(p=>{
+    if(p.orient==='h'){ctx.beginPath();ctx.moveTo(p.x,p.y+CR);ctx.lineTo(p.x+p.w,p.y+CR);ctx.stroke();}
+    else{ctx.beginPath();ctx.moveTo(p.x+CR,p.y);ctx.lineTo(p.x+CR,p.y+p.h);ctx.stroke();}
+  });
+}
+
+// ── Room labels ───────────────────────────────────────────────────────────────
+function drawRoomLabels(){
+  const C={entrance:[110,88],kitchen:[110,248],office:[110,398],living:[365,240],
+           laundry:[645,300],bedroom:[185,518],bathroom:[440,518]};
+  ctx.textAlign='center';ctx.font='bold 11px Segoe UI';
+  ROOMS.forEach(r=>{
+    const [cx,cy]=C[r.id]||[r.x+r.w/2,r.y+r.h/2];
+    const L=getRoomLight(r.id);
+    ctx.fillStyle=(L&&L.state==='on')?'rgba(120,80,10,.70)':'rgba(60,80,110,.55)';
+    ctx.fillText(r.name.toUpperCase(),cx,cy);
+  });
+}
+
+// ── Weather station (laundry room) ────────────────────────────────────────────
+function drawWeatherStation(){
+  const [wx,wy,ww,wh]=[537,28,210,112];
+  rr(wx,wy,ww,wh,8);ctx.fillStyle='rgba(240,239,237,.97)';ctx.fill();
+  rr(wx,wy,ww,wh,8);ctx.strokeStyle='#3A7090';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#4A7888';ctx.font='bold 9px Segoe UI';ctx.textAlign='left';
+  ctx.fillText('🌡 WEATHER STATION',wx+7,wy+14);
+  const now=new Date();
+  ctx.fillStyle='#1B8DA6';ctx.font='bold 22px monospace';ctx.textAlign='center';
+  ctx.fillText(now.toLocaleTimeString('en-GB',{hour12:false}),wx+ww/2,wy+40);
+  ctx.fillStyle='#7A7875';ctx.font='10px Segoe UI';
+  ctx.fillText(now.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}),wx+ww/2,wy+53);
+  ctx.textAlign='left';ctx.font='11px Segoe UI';
+  ctx.fillStyle='#C06010';ctx.fillText(`🌡 ${WX.temp.toFixed(1)}°C`,wx+9,wy+70);
+  ctx.fillStyle='#1B8DA6';ctx.fillText(`💧 ${Math.round(WX.hum)}%`,wx+9,wy+86);
+  ctx.fillStyle='#4A7888';ctx.fillText(`💨 ${Math.round(WX.wind)} km/h`,wx+9,wy+102);
+  ctx.fillStyle='#C07810';ctx.font='20px serif';ctx.fillText(WX_ICONS[WX.cond],wx+ww-34,wy+96);
+}
+
+// ── Device renderer ───────────────────────────────────────────────────────────
+function drawDevices(){
+  DEVICES.forEach(dev=>{
+    const on=dev.state==='on'||dev.state==='open'||dev.state==='occupied'||dev.state==='watered';
+    const near=Math.hypot(dev.x-px,dev.y-py)<IR;
+    ctx.save();ctx.translate(dev.x,dev.y);
+    if(near){ctx.beginPath();ctx.arc(0,0,18,0,Math.PI*2);ctx.fillStyle='rgba(27,141,166,.13)';ctx.fill();ctx.strokeStyle='rgba(27,141,166,.30)';ctx.lineWidth=1;ctx.stroke();}
+    ctx.shadowColor='rgba(0,0,0,.13)';ctx.shadowBlur=5;ctx.shadowOffsetY=1;
+    drawDevShape(dev,on);
+    ctx.shadowColor='transparent';ctx.shadowBlur=0;
+    ctx.fillStyle=near?'#1A1917':'#5A5855';
+    ctx.font=`${near?'bold ':''} 9px Segoe UI`;ctx.shadowColor='rgba(255,255,255,.8)';ctx.shadowBlur=3;ctx.textAlign='center';
+    const _ly=({sofa_v:28,sofa:22,bookshelf:26,armchair:26,table:20,coffeetable:18})[dev.type]||22;
+    ctx.fillText(dev.name,0,_ly);
+    ctx.shadowBlur=0;
+    ctx.restore();
+  });
+}
+
+function drawDevShape(dev,on){
+  switch(dev.type){
+    case 'light':    dLight(on);      break;
+    case 'tv':       dTV(on);         break;
+    case 'thermo':   dThermo(on);     break;
+    case 'blind':    dBlind(dev.state);break;
+    case 'speaker':  dSpeaker(on);    break;
+    case 'sensor':   dSensor(on);     break;
+    case 'washer':   dWasher(on);     break;
+    case 'dryer':    dDryer(on);      break;
+    case 'fridge':   dFridge(on);     break;
+    case 'stove':    dStove(on);      break;
+    case 'oven':    dHorno(on);      break;
+    case 'micro':    dMicro(on);      break;
+    case 'blender':  dBlender(on);    break;
+    case 'sink':     dSink(on);       break;
+    case 'monitor':  dMonitor(on);    break;
+    case 'printer':  dPrinter(on);    break;
+    case 'door':     dDoor(dev.state);break;
+    case 'maindoor': dMainDoor(dev.state);break;
+    case 'bedsens':  dBedSens(on);    break;
+    case 'lamp':     dLamp(on);       break;
+    case 'ac':       dAC(on);         break;
+    case 'shower':   dShower(on);     break;
+    case 'toilet':   dToilet();       break;
+    case 'mirror':   dMirror(on);     break;
+    case 'sofa':     ctx.save();ctx.rotate(Math.PI);dSofa(on);ctx.restore(); break;
+    case 'table':    dTable(on);      break;
+    case 'plant':    dPlant(dev.state);break;
+    case 'sofa_v':
+      if(dev.id==='sofa_right'){ctx.save();ctx.scale(-1,1);dSofaV(on);ctx.restore();}
+      else{dSofaV(on);}
+      break;
+    case 'coffeetable': dCoffeeTable(on);break;
+    case 'armchair':    dArmchair(on);   break;
+    case 'bookshelf':   dBookshelf(on);  break;
+    case 'floorlamp':   dFloorLamp(on);  break;
+    case 'watersensor': dWaterSensor(on);break;
+    default:ctx.fillStyle=on?'#28A050':'#B0ACA6';ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.strokeStyle=on?'#1A7838':'#909090';ctx.lineWidth=1;ctx.stroke();
+  }
+}
+
+// ── Device shapes ─────────────────────────────────────────────────────────────
+// Design tokens — unified palette for the light background #F0EFED
+// SURFACES:     floor #EAE6DF · cream background #F0EFED
+// WOOD:         light #C8A870 · medium #A08048 · dark #785830
+// UPHOLSTERY:   base #8090A8 · light #9AAABF · dark #607080
+// APPLIANCES:   body #E0DDD8 · border #B0ACA6 · active teal
+// STEEL/DARK:   graphite #484440 · border #343230 (TV, stove, oven)
+// DEVICES:      body #D0CCCA · border #A0A0A0
+// ACTIVE TEAL:  #1B8DA6 · hover #0B6B80
+// GREEN ON:     #28A050  HEAT AMBER: #D4780A  ALERT RED: #C03030
+// OBJECT TEXT:  #2A2825 (dark, always readable)
+
+function dLight(on){
+  if(on){
+    const g=ctx.createRadialGradient(0,-1,2,0,-1,16);
+    g.addColorStop(0,'rgba(255,200,40,.35)');g.addColorStop(1,'rgba(255,200,40,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,-1,16,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle=on?'#FFD740':'#C8C4BE';
+  ctx.beginPath();ctx.arc(0,-2,6,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=on?'#A08820':'#909090';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.strokeStyle=on?'#A08820':'#B0ACA6';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(-4,4);ctx.lineTo(4,4);ctx.stroke();
+  if(on){
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      ctx.strokeStyle='rgba(180,120,0,.40)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(Math.cos(a)*8,Math.sin(a)*8-2);ctx.lineTo(Math.cos(a)*12,Math.sin(a)*12-2);ctx.stroke();
+    }
+  }
+}
+function dTV(on){
+  // Graphite frame (realistic — TVs are black)
+  ctx.fillStyle='#2A2825';ctx.fillRect(-14,-9,28,16);
+  ctx.strokeStyle='#1A1815';ctx.lineWidth=1;ctx.strokeRect(-14,-9,28,16);
+  // Screen
+  ctx.fillStyle=on?'#0A1830':'#181512';ctx.fillRect(-12,-7,24,12);
+  if(on){ctx.fillStyle='rgba(60,140,230,.35)';ctx.fillRect(-12,-7,24,12);}
+  // Stand and base
+  ctx.fillStyle='#3A3835';ctx.fillRect(-2,7,4,4);ctx.fillRect(-6,11,12,2);
+}
+function dThermo(on){
+  // Modern white thermostat
+  ctx.fillStyle='#F8F6F3';ctx.beginPath();ctx.roundRect(-8,-12,16,24,4);ctx.fill();
+  ctx.strokeStyle=on?'#1B8DA6':'#B0ACA6';ctx.lineWidth=1.5;ctx.stroke();
+  // Indicator fill
+  ctx.fillStyle=on?'#1B8DA6':'#C8C4BE';
+  ctx.fillRect(-2.5,on?-6:4,5,on?14:4);
+  // Bulb
+  ctx.beginPath();ctx.arc(0,11,3.5,0,Math.PI*2);
+  ctx.fillStyle=on?'#1B8DA6':'#B0ACA6';ctx.fill();
+  if(on){ctx.fillStyle='rgba(27,141,166,.12)';ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();}
+}
+function dBlind(state){
+  const open=state==='open';
+  ctx.fillStyle=open?'#A0DFF0':'#C8B8E8';
+  ctx.fillRect(-10,-10,20,open?4:18);
+  ctx.strokeStyle=open?'#0898B8':'#8060B8';ctx.lineWidth=1.5;ctx.strokeRect(-10,-10,20,open?4:18);
+  if(!open){
+    for(let i=0;i<3;i++){
+      ctx.strokeStyle='rgba(140,110,70,.35)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(-9,-4+i*6);ctx.lineTo(9,-4+i*6);ctx.stroke();
+    }
+  }
+}
+function dSpeaker(on){
+  // Dark grey speaker (realistic design)
+  ctx.fillStyle=on?'#484440':'#5A5855';ctx.fillRect(-8,-10,16,20);
+  ctx.strokeStyle=on?'#282420':'#3A3835';ctx.lineWidth=1;ctx.strokeRect(-8,-10,16,20);
+  // Cone
+  ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);
+  ctx.fillStyle=on?'#7A9AB8':'#8A8885';ctx.fill();
+  ctx.strokeStyle=on?'#5A7A98':'#6A6865';ctx.lineWidth=1;ctx.stroke();
+  if(on){
+    ctx.strokeStyle='rgba(27,141,166,.55)';ctx.lineWidth=1;
+    for(let i=1;i<=2;i++){ctx.beginPath();ctx.arc(14,0,i*5,-Math.PI/3,Math.PI/3);ctx.stroke();}
+  }
+}
+function dSensor(on){
+  ctx.fillStyle=on?'#E4F4E8':'#E0DDD8';
+  ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=on?'#28A050':'#A0A0A0';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle=on?'#28A050':'#B0ACA6';
+  ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
+  if(on){
+    ctx.strokeStyle='rgba(40,160,80,.28)';ctx.lineWidth=1;
+    for(let i=1;i<=2;i++){ctx.beginPath();ctx.arc(0,0,10+i*4,0,Math.PI*2);ctx.stroke();}
+  }
+}
+function dWasher(on){
+  // Bright sky-blue body
+  ctx.fillStyle=on?'#B8DCFA':'#C8E8FC';ctx.fillRect(-13,-13,26,26);
+  ctx.strokeStyle=on?'#1878C0':'#3A90D0';ctx.lineWidth=2;ctx.strokeRect(-13,-13,26,26);
+  // Round door
+  ctx.beginPath();ctx.arc(0,2,9,0,Math.PI*2);
+  ctx.fillStyle='#A0C8E8';ctx.fill();ctx.strokeStyle='#3A90D0';ctx.lineWidth=1.5;ctx.stroke();
+  const sp=on?(frameCount*.05)%(Math.PI*2):0;
+  ctx.strokeStyle=on?'#1878C0':'#6AAAD8';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(0,2,6,sp,sp+Math.PI*1.5);ctx.stroke();
+  if(on){ctx.fillStyle='rgba(24,120,192,.15)';ctx.beginPath();ctx.arc(0,2,9,0,Math.PI*2);ctx.fill();}
+  // Buttons
+  for(let i=-1;i<=1;i++){
+    ctx.beginPath();ctx.arc(i*5,-11,2,0,Math.PI*2);
+    ctx.fillStyle=(on&&i===0)?'#1878C0':'#80B8DC';ctx.fill();
+  }
+}
+function dDryer(on){
+  // Cyan-turquoise body
+  ctx.fillStyle=on?'#A8E8F0':'#C0F0F8';ctx.fillRect(-13,-13,26,26);
+  ctx.strokeStyle=on?'#0898B8':'#2AAAC8';ctx.lineWidth=2;ctx.strokeRect(-13,-13,26,26);
+  ctx.beginPath();ctx.arc(0,2,9,0,Math.PI*2);
+  ctx.fillStyle='#80D0E8';ctx.fill();ctx.strokeStyle='#2AAAC8';ctx.lineWidth=1.5;ctx.stroke();
+  const sp=on?(frameCount*.04)%(Math.PI*2):0;
+  ctx.strokeStyle=on?'#0898B8':'#60C0D8';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(0,2,6,sp,sp+Math.PI*1.2);ctx.stroke();
+  if(on){ctx.fillStyle='rgba(0,160,200,.15)';ctx.beginPath();ctx.arc(0,2,9,0,Math.PI*2);ctx.fill();}
+  ctx.beginPath();ctx.arc(9,-11,2,0,Math.PI*2);
+  ctx.fillStyle=on?'#0898B8':'#60C0D8';ctx.fill();
+}
+function dFridge(on){
+  ctx.fillStyle='#F8F6F3';ctx.fillRect(-10,-14,20,28);
+  ctx.strokeStyle=on?'#1B8DA6':'#8A8682';ctx.lineWidth=1;ctx.strokeRect(-10,-14,20,28);
+  ctx.strokeStyle='#C8C4BE';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(-10,2);ctx.lineTo(10,2);ctx.stroke();
+  ctx.strokeStyle=on?'#1B8DA6':'#A0A0A0';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(5,-8);ctx.lineTo(5,-4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(5,5);ctx.lineTo(5,9);ctx.stroke();
+}
+function dStove(on){
+  // Graphite hob (realistic)
+  ctx.fillStyle='#383430';ctx.fillRect(-12,-10,24,20);
+  ctx.strokeStyle='#282420';ctx.lineWidth=1;ctx.strokeRect(-12,-10,24,20);
+  [[-6,-4],[6,-4],[-6,4],[6,4]].forEach(([bx,by],i)=>{
+    ctx.beginPath();ctx.arc(bx,by,4,0,Math.PI*2);
+    if(on&&i<2){
+      ctx.fillStyle='rgba(220,80,10,.40)';ctx.fill();
+      ctx.strokeStyle='#D4500A';ctx.lineWidth=2;ctx.stroke();
+    } else {
+      ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();
+      ctx.strokeStyle='#585450';ctx.lineWidth=1.5;ctx.stroke();
+    }
+  });
+}
+function dHorno(on){
+  ctx.fillStyle='#383430';ctx.fillRect(-12,-12,24,24);
+  ctx.strokeStyle='#282420';ctx.lineWidth=1;ctx.strokeRect(-12,-12,24,24);
+  // Window
+  ctx.fillStyle=on?'rgba(200,80,10,.40)':'rgba(255,255,255,.06)';ctx.fillRect(-9,-9,18,14);
+  ctx.strokeStyle=on?'#D4500A':'#585450';ctx.lineWidth=1;ctx.strokeRect(-9,-9,18,14);
+  // Knobs
+  ctx.fillStyle=on?'#D4780A':'#888480';
+  for(let i=-1;i<=1;i++){ctx.beginPath();ctx.arc(i*6,10,2.5,0,Math.PI*2);ctx.fill();}
+}
+function dMicro(on){
+  ctx.fillStyle='#383430';ctx.fillRect(-13,-10,26,20);
+  ctx.strokeStyle='#282420';ctx.lineWidth=1;ctx.strokeRect(-13,-10,26,20);
+  ctx.fillStyle='#181410';ctx.fillRect(-11,-8,16,16);
+  ctx.strokeStyle=on?'#1B8DA6':'#585450';ctx.lineWidth=1;ctx.strokeRect(-11,-8,16,16);
+  if(on){
+    ctx.fillStyle='rgba(27,141,166,.22)';ctx.fillRect(-11,-8,16,16);
+    ctx.fillStyle='#FFB840';ctx.font='7px monospace';ctx.textAlign='center';
+    ctx.fillText(':'+String(Math.floor(frameCount/10)%60).padStart(2,'0'),6,0);
+  }
+  for(let i=0;i<3;i++){
+    ctx.beginPath();ctx.arc(11,-5+i*5,2,0,Math.PI*2);
+    ctx.fillStyle=on?'#FFB840':'#585450';ctx.fill();
+  }
+}
+function dBlender(on){
+  // Transparent blender jar
+  ctx.beginPath();ctx.moveTo(-7,8);ctx.lineTo(-9,-8);ctx.lineTo(9,-8);ctx.lineTo(7,8);ctx.closePath();
+  ctx.fillStyle=on?'rgba(200,235,210,.75)':'rgba(220,216,210,.70)';ctx.fill();
+  ctx.strokeStyle=on?'#28A050':'#A0A0A0';ctx.lineWidth=1;ctx.stroke();
+  // Base
+  ctx.fillStyle='#484440';ctx.fillRect(-9,8,18,5);
+  ctx.strokeStyle='#282420';ctx.lineWidth=1;ctx.strokeRect(-9,8,18,5);
+  if(on){
+    const lv=Math.sin(frameCount*.15)*2;
+    ctx.fillStyle='rgba(40,180,90,.38)';
+    ctx.beginPath();ctx.moveTo(-6,8+lv);ctx.lineTo(-8,-2+lv);ctx.lineTo(8,-2+lv);ctx.lineTo(6,8+lv);ctx.closePath();ctx.fill();
+  }
+  ctx.fillStyle='#484440';ctx.fillRect(-9,-10,18,3);
+}
+function dSink(on){
+  // Light aqua countertop
+  ctx.fillStyle='#C8EEF8';ctx.fillRect(-12,-6,24,6);
+  ctx.strokeStyle=on?'#0898B8':'#3AAAC0';ctx.lineWidth=1.5;ctx.strokeRect(-12,-6,24,6);
+  // Basin
+  ctx.beginPath();ctx.ellipse(0,5,10,6,0,0,Math.PI*2);
+  ctx.fillStyle='#A0D8F0';ctx.fill();ctx.strokeStyle='#2AAAC8';ctx.lineWidth=1.5;ctx.stroke();
+  // Chrome tap
+  ctx.strokeStyle='#60B0D0';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(0,0);ctx.lineTo(4,0);ctx.stroke();
+  if(on){
+    ctx.strokeStyle='rgba(0,180,215,.85)';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(4,0);ctx.quadraticCurveTo(5,4,3,8);ctx.stroke();
+  }
+}
+function dMonitor(on){
+  // Graphite laptop screen
+  ctx.fillStyle='#383430';ctx.fillRect(-14,-10,28,18);
+  ctx.strokeStyle='#282420';ctx.lineWidth=1;ctx.strokeRect(-14,-10,28,18);
+  ctx.fillStyle=on?'#0A1828':'#181410';ctx.fillRect(-12,-8,24,14);
+  if(on){
+    ctx.fillStyle='rgba(27,141,166,.28)';ctx.fillRect(-12,-8,24,14);
+    ctx.fillStyle='#1B8DA6';ctx.font='8px monospace';ctx.textAlign='center';ctx.fillText('>_',0,0);
+  }
+  // Base
+  ctx.fillStyle='#484440';ctx.fillRect(-3,8,6,4);ctx.fillRect(-8,12,16,2);
+}
+function dPrinter(on){
+  ctx.fillStyle='#F5F2EE';ctx.fillRect(-12,-6,24,12);
+  ctx.strokeStyle=on?'#1B8DA6':'#8A8682';ctx.lineWidth=1;ctx.strokeRect(-12,-6,24,12);
+  ctx.fillStyle='#C8C4BE';ctx.fillRect(-8,-10,16,5);
+  ctx.strokeStyle='#B0ACA6';ctx.strokeRect(-8,-10,16,5);
+  if(on){ctx.fillStyle='#FFFFFF';ctx.fillRect(-6,frameCount%20<10?-3:-4,12,1);}
+  ctx.beginPath();ctx.arc(9,0,2,0,Math.PI*2);
+  ctx.fillStyle=on?'#28A050':'#C8C4BE';ctx.fill();
+}
+function dDoor(state){
+  const open=state==='open';
+  ctx.fillStyle='#D8CEB8';ctx.fillRect(-12,-16,24,32);
+  ctx.strokeStyle=open?'#1B8DA6':'#A09070';ctx.lineWidth=2;ctx.strokeRect(-12,-16,24,32);
+  if(open){
+    ctx.save();ctx.rotate(-Math.PI/2);
+    ctx.strokeStyle='rgba(27,141,166,.45)';ctx.lineWidth=1.5;ctx.strokeRect(-12,-16,24,32);
+    ctx.restore();
+  }
+  ctx.beginPath();ctx.arc(8,0,2.5,0,Math.PI*2);ctx.fillStyle='#C8A840';ctx.fill();
+}
+function dMainDoor(state){
+  const open=state==='open';
+  ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);
+  ctx.fillStyle=open?'rgba(27,141,166,.18)':'rgba(200,100,30,.18)';ctx.fill();
+  ctx.strokeStyle=open?'#1B8DA6':'#C06020';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);
+  ctx.fillStyle=open?'#28A050':'#C03030';ctx.fill();
+  ctx.fillStyle=open?'#0B6B80':'#903010';ctx.font='bold 7px Segoe UI';ctx.textAlign='center';
+  ctx.fillText(open?'Open':'Closed',0,16);
+}
+function dBedSens(on){
+  // Bed frame — soft lavender
+  ctx.fillStyle='#DDD5F0';ctx.fillRect(-14,-10,28,20);
+  ctx.strokeStyle=on?'#7B5EA7':'#9080C0';ctx.lineWidth=1.5;ctx.strokeRect(-14,-10,28,20);
+  // Pale lavender pillow
+  ctx.fillStyle='#EDE5FF';ctx.fillRect(-12,-8,12,8);ctx.strokeStyle='#B8A8D8';ctx.strokeRect(-12,-8,12,8);
+  // Medium lilac bed body
+  ctx.fillStyle='#C4B4DC';ctx.fillRect(-12,0,24,8);ctx.strokeStyle='#A090C0';ctx.strokeRect(-12,0,24,8);
+  if(on){
+    ctx.fillStyle='rgba(120,90,190,.12)';ctx.fillRect(-14,-10,28,20);
+    ctx.strokeStyle='rgba(120,90,190,.55)';ctx.lineWidth=1.5;ctx.strokeRect(-14,-10,28,20);
+    ctx.beginPath();ctx.arc(10,-5,3,0,Math.PI*2);ctx.fillStyle='#7B5EA7';ctx.fill();
+  }
+}
+function dLamp(on){
+  // Stand — dark lilac
+  ctx.strokeStyle=on?'#7B5EA7':'#9878CC';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(0,12);ctx.lineTo(0,-1);ctx.stroke();
+  // Shade — lavender/bright amber
+  ctx.beginPath();ctx.moveTo(-8,-1);ctx.lineTo(-5,-12);ctx.lineTo(5,-12);ctx.lineTo(8,-1);ctx.closePath();
+  ctx.fillStyle=on?'rgba(255,210,60,.75)':'rgba(210,190,245,.90)';ctx.fill();
+  ctx.strokeStyle=on?'#C0A010':'#8060C0';ctx.lineWidth=1.5;ctx.stroke();
+  if(on){
+    ctx.fillStyle='rgba(255,200,60,.22)';
+    ctx.beginPath();ctx.arc(0,4,16,0,Math.PI*2);ctx.fill();
+  }
+}
+function dAC(on){
+  // Periwinkle/lavender body
+  ctx.fillStyle=on?'#D0C8F0':'#DDD5F5';ctx.fillRect(-14,-7,28,14);
+  ctx.strokeStyle=on?'#7B5EA7':'#9080C0';ctx.lineWidth=1.5;ctx.strokeRect(-14,-7,28,14);
+  if(on){
+    ctx.strokeStyle='rgba(120,90,200,.65)';ctx.lineWidth=1;
+    for(let i=-3;i<=3;i+=2){
+      ctx.beginPath();ctx.moveTo(-12,i);ctx.quadraticCurveTo(0,i+(i>0?-2:2),12,i);ctx.stroke();
+    }
+  }
+  ctx.beginPath();ctx.arc(10,0,2,0,Math.PI*2);
+  ctx.fillStyle=on?'#7B5EA7':'#B0A0D0';ctx.fill();
+}
+function dShower(on){
+  // Shower tiles — bright aqua
+  ctx.fillStyle=on?'#A0DFF0':'#B8EEF8';ctx.fillRect(-12,-12,24,24);
+  ctx.strokeStyle=on?'#0898B8':'#2AAAC8';ctx.lineWidth=2;ctx.strokeRect(-12,-12,24,24);
+  // Shower head — bright teal
+  ctx.fillStyle=on?'#2BBCD8':'#50C8DC';ctx.beginPath();ctx.arc(-3,-9,4.5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=on?'#0898B8':'#2AAAC8';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-3,-4.5);ctx.lineTo(-3,-1);ctx.stroke();
+  if(on){
+    ctx.strokeStyle='rgba(0,180,215,.85)';ctx.lineWidth=1.5;
+    for(let i=0;i<4;i++){
+      const ox=-6+i*4,ph=frameCount*.12+i;
+      ctx.beginPath();ctx.moveTo(ox,-1);ctx.lineTo(ox+Math.sin(ph)*2.5,9);ctx.stroke();
+    }
+  }
+}
+function dToilet(){
+  // Light aqua cistern
+  ctx.fillStyle='#C8EEF8';ctx.fillRect(-9,-12,18,10);ctx.strokeStyle='#3AAAC0';ctx.lineWidth=1.5;ctx.strokeRect(-9,-12,18,10);
+  // Bowl
+  ctx.beginPath();ctx.ellipse(0,5,11,8,0,0,Math.PI*2);ctx.fillStyle='#D8F5FC';ctx.fill();ctx.strokeStyle='#3AAAC0';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,5,9,6,0,0,Math.PI*2);ctx.strokeStyle='#80C8DC';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,6,7,4,0,0,Math.PI*2);ctx.fillStyle='rgba(0,180,215,.40)';ctx.fill();
+}
+function dMirror(on){
+  // Bright teal/aquamarine frame
+  ctx.fillStyle='#2AAAC8';ctx.fillRect(-12,-14,24,28);
+  ctx.strokeStyle=on?'#0898B8':'#1888A8';ctx.lineWidth=2;ctx.strokeRect(-12,-14,24,28);
+  if(on){
+    ctx.fillStyle='rgba(190,240,255,.78)';ctx.fillRect(-10,-12,20,24);
+    const now=new Date();
+    ctx.fillStyle='#0B6B80';ctx.font='7px monospace';ctx.textAlign='center';
+    ctx.fillText(now.toLocaleTimeString('en-GB',{hour12:false,hour:'2-digit',minute:'2-digit'}),0,-4);
+    ctx.fillStyle='#904010';ctx.font='7px Segoe UI';
+    ctx.fillText(WX.temp.toFixed(0)+'°',0,6);
+  } else {
+    ctx.fillStyle='rgba(160,225,248,.60)';ctx.fillRect(-10,-12,20,24);
+  }
+}
+function dSofa(on){
+  // Horizontal sofa — slate-blue upholstery with wooden legs
+  const [cb,cs,ca]=on?['#8090A8','#6878901','#506070']:['#8A9AB0','#70829A','#586878'];
+  // Legs
+  ctx.fillStyle='#A08048';
+  [[-20,12],[-14,12],[12,12],[18,12]].forEach(([lx,ly])=>ctx.fillRect(lx-2,ly,4,4));
+  // Backrest
+  ctx.fillStyle='#6878901'.replace('1','');
+  ctx.fillStyle=on?'#607888':'#708898';
+  ctx.fillRect(-22,-13,44,9);ctx.strokeStyle='#485868';ctx.lineWidth=1;ctx.strokeRect(-22,-13,44,9);
+  // Seat
+  ctx.fillStyle=on?'#8090A8':'#8A9AB0';
+  ctx.fillRect(-22,-4,44,16);ctx.strokeStyle='#607080';ctx.lineWidth=1;ctx.strokeRect(-22,-4,44,16);
+  // Armrests
+  ctx.fillStyle=on?'#506878':'#607888';
+  ctx.fillRect(-22,-4,6,16);ctx.strokeRect(-22,-4,6,16);
+  ctx.fillRect(16,-4,6,16);ctx.strokeRect(16,-4,6,16);
+  // Seams
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(0,12);ctx.stroke();
+}
+function dSofaV(on){
+  // Vertical sofa — same upholstery scheme
+  // Legs
+  ctx.fillStyle='#A08048';
+  [[-10,-20],[-10,-14],[-10,12],[-10,18]].forEach(([lx,ly])=>ctx.fillRect(lx-4,ly,4,4));
+  // Backrest (left)
+  ctx.fillStyle=on?'#607888':'#708898';
+  ctx.fillRect(-13,-22,9,44);ctx.strokeStyle='#485868';ctx.lineWidth=1;ctx.strokeRect(-13,-22,9,44);
+  // Seat
+  ctx.fillStyle=on?'#8090A8':'#8A9AB0';
+  ctx.fillRect(-4,-22,17,44);ctx.strokeStyle='#607080';ctx.lineWidth=1;ctx.strokeRect(-4,-22,17,44);
+  // Armrests
+  ctx.fillStyle=on?'#506878':'#607888';
+  ctx.fillRect(-4,-22,17,6);ctx.strokeRect(-4,-22,17,6);
+  ctx.fillRect(-4,16,17,6);ctx.strokeRect(-4,16,17,6);
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(13,0);ctx.stroke();
+}
+function dTable(on){
+  // Dining table — light wood top + legs
+  ctx.fillStyle=on?'#B89858':'#C8A870';
+  ctx.fillRect(-18,-12,36,24);ctx.strokeStyle='#907040';ctx.lineWidth=1.5;ctx.strokeRect(-18,-12,36,24);
+  // Wood grain
+  ctx.strokeStyle='rgba(120,90,40,.20)';ctx.lineWidth=.5;
+  ctx.beginPath();ctx.moveTo(-18,3);ctx.lineTo(18,3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-18,-3);ctx.lineTo(18,-3);ctx.stroke();
+  // Legs
+  ctx.fillStyle='#8A6838';
+  [[-14,-8],[14,-8],[-14,8],[14,8]].forEach(([lx,ly])=>ctx.fillRect(lx-2,ly-2,4,4));
+}
+function dPlant(state){
+  const w=state==='watered';
+  // Terracotta pot
+  ctx.fillStyle='#C06840';
+  ctx.beginPath();ctx.moveTo(-7,8);ctx.lineTo(-9,-2);ctx.lineTo(9,-2);ctx.lineTo(7,8);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#904828';ctx.lineWidth=1;ctx.stroke();
+  // Soil
+  ctx.fillStyle='#6A4820';ctx.fillRect(-9,-4,18,4);ctx.strokeStyle='#4A3010';ctx.lineWidth=1;ctx.strokeRect(-9,-4,18,4);
+  // Stem
+  ctx.strokeStyle=w?'#40980A':'#509020';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(0,-12);ctx.stroke();
+  // Leaves
+  ctx.fillStyle=w?'#60B820':'#4A8818';
+  ctx.beginPath();ctx.ellipse(-5,-9,6,3,Math.PI/4,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(5,-9,6,3,-Math.PI/4,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,-12,4,2.5,0,0,Math.PI*2);ctx.fill();
+  // Drops if watered
+  if(w){
+    ctx.fillStyle='rgba(27,141,166,.55)';
+    ctx.beginPath();ctx.arc(-2,4,2,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(3,4,2,0,Math.PI*2);ctx.fill();
+  }
+}
+function dCoffeeTable(on){
+  // Coffee table — glass + wood
+  ctx.fillStyle=on?'#B89858':'#C8A870';
+  ctx.fillRect(-14,-9,28,18);ctx.strokeStyle='#907040';ctx.lineWidth=1.5;ctx.strokeRect(-14,-9,28,18);
+  // Glass top
+  ctx.fillStyle='rgba(200,230,245,.30)';ctx.fillRect(-12,-7,24,14);
+  ctx.strokeStyle='rgba(100,160,200,.40)';ctx.lineWidth=.5;ctx.strokeRect(-12,-7,24,14);
+  // Legs
+  ctx.fillStyle='#8A6838';
+  [[-11,-6],[11,-6],[-11,6],[11,6]].forEach(([lx,ly])=>ctx.fillRect(lx-1.5,ly-1.5,3,3));
+}
+function dArmchair(on){
+  // Armchair — soft terracotta upholstery
+  // Legs
+  ctx.fillStyle='#A08048';
+  [[-12,12],[10,12]].forEach(([lx,ly])=>ctx.fillRect(lx-2,ly,4,4));
+  // Backrest
+  ctx.fillStyle=on?'#B07868':'#B88070';
+  ctx.fillRect(-14,-14,28,10);ctx.strokeStyle='#8A5848';ctx.lineWidth=1;ctx.strokeRect(-14,-14,28,10);
+  // Seat
+  ctx.fillStyle=on?'#C88A78':'#D09080';
+  ctx.fillRect(-14,-4,28,16);ctx.strokeStyle='#A07060';ctx.lineWidth=1;ctx.strokeRect(-14,-4,28,16);
+  // Armrests
+  ctx.fillStyle=on?'#A06858':'#A87068';
+  ctx.fillRect(-14,-4,5,16);ctx.strokeRect(-14,-4,5,16);
+  ctx.fillRect(9,-4,5,16);ctx.strokeRect(9,-4,5,16);
+}
+function dBookshelf(on){
+  // Oak bookshelf with brightly coloured books
+  ctx.fillStyle=on?'#C09858':'#C8A870';
+  ctx.fillRect(-14,-18,28,36);ctx.strokeStyle='#907040';ctx.lineWidth=1.5;ctx.strokeRect(-14,-18,28,36);
+  // Shelves
+  for(let sy=-10;sy<=10;sy+=10){
+    ctx.strokeStyle='rgba(100,70,20,.30)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(-13,sy);ctx.lineTo(13,sy);ctx.stroke();
+  }
+  // Books (specific palette, saturated for visibility)
+  const row1=['#C03838','#2860B8','#28A040','#D07010','#8830A8'];
+  const row2=['#B82850','#1870A0','#C04020','#208848'];
+  let bx=-12;
+  row1.forEach((c,i)=>{const bw=4+i%2;ctx.fillStyle=c;ctx.fillRect(bx,-8,bw,8);ctx.strokeStyle='rgba(0,0,0,.15)';ctx.lineWidth=.5;ctx.strokeRect(bx,-8,bw,8);bx+=bw+1;});
+  bx=-11;
+  row2.forEach((c,i)=>{const bw=4+i%2;ctx.fillStyle=c;ctx.fillRect(bx,2,bw,8);ctx.strokeStyle='rgba(0,0,0,.15)';ctx.lineWidth=.5;ctx.strokeRect(bx,2,bw,8);bx+=bw+2;});
+}
+function dFloorLamp(on){
+  // Base
+  ctx.fillStyle='#B09040';ctx.beginPath();ctx.ellipse(0,14,7,3,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#806820';ctx.lineWidth=1;ctx.stroke();
+  // Brass stand
+  ctx.strokeStyle='#C0A040';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(0,14);ctx.lineTo(0,-6);ctx.stroke();
+  // Screen
+  ctx.beginPath();ctx.moveTo(-10,-6);ctx.lineTo(-7,-18);ctx.lineTo(7,-18);ctx.lineTo(10,-6);ctx.closePath();
+  ctx.fillStyle=on?'rgba(255,210,70,.65)':'rgba(228,218,195,.85)';ctx.fill();
+  ctx.strokeStyle=on?'#C0A010':'#9A8A60';ctx.lineWidth=1.5;ctx.stroke();
+  if(on){
+    ctx.fillStyle='rgba(255,200,40,.20)';ctx.beginPath();ctx.arc(0,0,18,0,Math.PI*2);ctx.fill();
+  }
+}
+function dWaterSensor(on){
+  // Irrigation sensor body
+  ctx.fillStyle=on?'#D8EEF8':'#E8E5E0';
+  ctx.beginPath();ctx.roundRect(-9,-11,18,22,4);ctx.fill();
+  ctx.strokeStyle=on?'#1B8DA6':'#B0ACA6';ctx.lineWidth=1.5;ctx.stroke();
+  // Drop
+  ctx.fillStyle=on?'rgba(27,141,166,.85)':'rgba(150,180,200,.55)';
+  ctx.beginPath();ctx.moveTo(0,-7);ctx.bezierCurveTo(5,-2,7,3,0,7);ctx.bezierCurveTo(-7,3,-5,-2,0,-7);ctx.fill();
+  ctx.strokeStyle=on?'#0B6B80':'#8098A8';ctx.lineWidth=1;ctx.stroke();
+  if(on){ctx.fillStyle='rgba(255,255,255,.40)';ctx.beginPath();ctx.ellipse(-2,0,2,3,-.5,0,Math.PI*2);ctx.fill();}
+  // LED
+  ctx.beginPath();ctx.arc(6,-8,2.5,0,Math.PI*2);
+  ctx.fillStyle=on?'#1B8DA6':'#C8C4BE';ctx.fill();
+  // Waves
+  if(on){
+    ctx.strokeStyle='rgba(27,141,166,.28)';ctx.lineWidth=1;
+    for(let i=1;i<=2;i++){ctx.beginPath();ctx.arc(0,0,11+i*5,0,Math.PI*2);ctx.stroke();}
+  }
+}
+// default fallback
+
+// ── Player ────────────────────────────────────────────────────────────────────
+function drawPlayer(){
+  const isMale=GENDER==='male';
+  ctx.save();ctx.translate(px,py);
+  // Pulsing aura
+  const pulse=0.7+0.3*Math.sin(frameCount*0.08);
+  const auraColor=isMale?'rgba(88,196,220,':'rgba(220,100,180,';
+  const g=ctx.createRadialGradient(0,0,CR*.5,0,0,CR*3.2);
+  g.addColorStop(0,auraColor+(0.20*pulse).toFixed(2)+')');
+  g.addColorStop(0.5,auraColor+(0.08*pulse).toFixed(2)+')');
+  g.addColorStop(1,auraColor+'0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,CR*3.2,0,Math.PI*2);ctx.fill();
+  // Aura ring
+  ctx.strokeStyle=auraColor+(0.45*pulse).toFixed(2)+')';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.arc(0,0,CR*2.1,0,Math.PI*2);ctx.stroke();
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,CR+4,CR*.8,CR*.3,0,0,Math.PI*2);ctx.fill();
+  // Body
+  ctx.fillStyle=isMale?'#3a6aaa':'#aa3a6a';ctx.beginPath();ctx.ellipse(0,2,CR*.7,CR*.9,0,0,Math.PI*2);ctx.fill();
+  // Head
+  ctx.fillStyle=isMale?'#f8c890':'#f8b880';ctx.beginPath();ctx.arc(0,-(CR+1),CR*.72,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=.5;ctx.stroke();
+  // Eyes
+  ctx.fillStyle='#222';
+  ctx.beginPath();ctx.arc(-2.5,-(CR+1.5),.8,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(2.5,-(CR+1.5),.8,0,Math.PI*2);ctx.fill();
+  // Name
+  ctx.fillStyle='rgba(51, 45, 44,.9)';ctx.font='bold 8px Segoe UI';ctx.textAlign='center';
+  ctx.fillText(USERNAME,0,-(CR*2+6));
+  ctx.restore();
+}
+
+// ── Draw ──────────────────────────────────────────────────────────────────────
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawRooms();
+  drawGrid();
+  drawWalls();
+  drawRoomLabels();
+  drawWeatherStation();
+  drawDevices();
+  drawPlayer();
+}
+
+// ── Game loop ─────────────────────────────────────────────────────────────────
+function gameLoop(){update();draw();requestAnimationFrame(gameLoop);}
+
+// ── Login ─────────────────────────────────────────────────────────────────────
+function selectGender(g){
+  GENDER=g;
+  document.getElementById('btn-male').classList.toggle('sel',g==='male');
+  document.getElementById('btn-female').classList.toggle('sel',g==='female');
+}
+async function doLogin(){
+  const v=document.getElementById('username').value.trim();
+  if(!v){document.getElementById('loginErr').textContent='Please enter your name.';return;}
+  USERNAME=v;
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  captureInitialStates();
+  resetOnSince();
+  initLogTable();addSnapshot();
+  startReevaluation();
+  gameLoop();
+  updateDatasetBadge('idle');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use Shome, please cite it as below."
+title: "Shome: A simulator for smart home environments"
+version: 1.0.0
+date-released: 2026-12-11
+license: GPL-3.0-only
+repository-code: "https://github.com/USER/Shome"
+url: "https://USER.github.io/Shome/"
+keywords:
+  - smart home simulator
+  - human activity recognition
+  - synthetic dataset generation
+  - home automation
+  - machine learning
+authors:
+  - family-names: "Peña-Cáceres"
+    given-names: "Oscar"
+    affiliation: "Universidad Tecnológica del Perú"
+    email: "oscarpcaceres@gmail.com"
+  - family-names: "Gaspar"
+    given-names: "Alberto"
+    affiliation: "University of Zaragoza"
+  - family-names: "Gil"
+    given-names: "Miriam"
+    affiliation: "Universitat de València"
+  - family-names: "Albert"
+    given-names: "Manoli"
+    affiliation: "VRAIN Institute, Universitat Politècnica de València"
