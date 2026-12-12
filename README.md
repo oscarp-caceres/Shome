@@ -11,7 +11,7 @@ ready for machine learning workflows.
 Shome is written in plain **HTML5, CSS3 and JavaScript** (Canvas API). It runs directly
 in a desktop web browser and **requires no installation, server or build step**.
 
-**Live demo:** https://USER.github.io/Shome/ *(available once GitHub Pages is enabled, see below)*
+**Live demo:** https://oscarp-caceres.github.io/Shome/ *(available once GitHub Pages is enabled, see below)*
 
 ---
 
@@ -40,7 +40,7 @@ in a desktop web browser and **requires no installation, server or build step**.
 
 1. Download this repository (**Code → Download ZIP**) and unzip it, or clone it:
    ```bash
-   git clone https://github.com/USER/Shome.git
+   git clone https://github.com/oscarp-caceres/Shome.git
    ```
 2. Open `index.html` in a recent desktop browser (Chrome, Edge, Firefox or Safari).
 
